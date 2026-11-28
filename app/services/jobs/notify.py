@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings
 from app.data.regions import LANDS
-from app.database.models import ContactRequest, Employer, SeekerProfile, Vacancy
+from app.database.models import ContactRequest, Employer, EmployerLead, SeekerProfile, Vacancy
 from app.database.repositories.jobs import JobsRepository, aware
 from app.database.repositories.users import UserRepository
 from app.i18n import t
@@ -36,6 +36,15 @@ async def render_for_admin(s: AsyncSession, kind: str, obj) -> str:
                 f"Занятость: {EMPLOYMENT_RU.get(o.employment, o.employment)}; смены: {'да' if o.shifts_ok else 'нет'}\n"
                 f"Опыт: {e(o.experience)}\nО себе: {e(o.about or '—')}\n\n"
                 "Проверьте: нет телефонов, e-mail, ссылок, документов и лишних личных данных.")
+    if kind == "lead":
+        o: EmployerLead = obj
+        where = ", ".join(x for x in (o.city, LANDS.get(o.land or "")) if x) or "—"
+        extra = "".join(f"\n{k}: {e(v)}" for k, v in (("Сайт", o.website), ("Ищут", o.positions),
+                                                            ("Подробности", o.details)) if v)
+        return (f"<b>Анкета компании #{o.id}</b>\n"
+                f"Связь: <b>{e(o.contact)}</b>\nTelegram: <a href=\"tg://user?id={o.owner_tg}\">написать</a>\n\n"
+                f"Фирма: {e(o.company or '—')}\nКонтактное лицо: {e(o.contact_person or '—')}\nГде: {e(where)}{extra}\n\n"
+                "Проверьте фирму и свяжитесь. «Одобрить» — работодатель получит сообщение, что мы с ним свяжемся.")
     if kind == "employer":
         o: Employer = obj
         return (f"<b>Работодатель #{o.id}</b>\nФирма: {e(o.company)}\nАдрес: {e(o.address)}\n"
@@ -82,12 +91,27 @@ class Notifier:
         for admin in self.settings.admin_ids:
             await self._send(admin, text, mod_kb(kind, obj.id))
 
+    async def report(self, s: AsyncSession, v: Vacancy, reporter: int, reason: str, text: str | None) -> None:
+        emp = await s.get(Employer, v.employer_id)
+        why = {"fee": "просят деньги", "documents": "просят документы / данные банка",
+               "fake": "похоже на фейк", "other": "другое"}.get(reason, reason)
+        msg = (f"⚠️ <b>Жалоба на вакансию #{v.id}</b>\n{e(v.title)} — {e(emp.company if emp else '?')}\n"
+               f"Причина: {why}\n{e(text or '')}\n\n"
+               f"От: <a href=\"tg://user?id={reporter}\">пользователь</a>.")
+        kb = InlineKeyboardMarkup(inline_keyboard=[[
+            InlineKeyboardButton(text="🚫 Снять вакансию", callback_data=f"rep:close:{v.id}")]])
+        for admin in self.settings.admin_ids:
+            await self._send(admin, msg, kb)
+
     async def moderated(self, s: AsyncSession, kind: str, obj, approved: bool) -> None:
         jobs = JobsRepository(s)
         owner = await jobs.owner_of(kind, obj)
         lang = await self._lang(s, owner)
         if kind == "seeker":
             await self._send(owner, t(lang, "job_seeker_approved" if approved else "job_seeker_rejected"))
+        elif kind == "lead":
+            await self._send(owner, t(lang, "job_lead_approved", contact=e(obj.contact)) if approved
+                             else t(lang, "job_lead_rejected"))
         elif kind == "employer":
             if approved:
                 until = aware(obj.access_until).strftime("%d.%m.%Y")

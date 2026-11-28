@@ -1,4 +1,5 @@
 """Job exchange API for the Mini App. Same Telegram initData auth as the profile API."""
+import re
 from datetime import datetime
 from typing import Annotated, Literal
 
@@ -9,7 +10,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 from app.bot.middlewares.throttling import RateLimiter
 from app.config import Settings
 from app.data.regions import GERMAN_LEVELS, LANDS
-from app.database.models import ContactRequest, Employer, SeekerProfile, Vacancy
+from app.database.models import ContactRequest, Employer, EmployerLead, SeekerProfile, Vacancy
 from app.database.repositories.jobs import JobsError, JobsRepository, aware
 from app.services.jobs.notify import Notifier
 
@@ -56,6 +57,45 @@ class EmployerIn(BaseModel):
         lambda cls, v: _clean(v))
 
 
+_PHONE = re.compile(r"^\+?[\d\s()\-/.]{6,24}$")
+_USER = re.compile(r"^@?([A-Za-z][A-Za-z0-9_]{4,31})$")
+_MAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def _contact(v: str) -> str:
+    """A way to reach the employer: phone, Telegram @username or e-mail. Usernames get a leading @."""
+    v = " ".join(v.split())
+    if _PHONE.match(v) and sum(ch.isdigit() for ch in v) >= 7:
+        return v
+    if m := _USER.match(v):
+        return "@" + m.group(1)
+    if _MAIL.match(v):
+        return v
+    raise ValueError("contact must be a phone number, @username or e-mail")
+
+
+class LeadIn(BaseModel):
+    """Short company form: company, contact person and contact are required; the rest is optional."""
+    contact: str = Field(min_length=5, max_length=160)
+    contact_person: str = Field(min_length=2, max_length=120)
+    company: str = Field(min_length=2, max_length=160)
+    website: str | None = Field(default=None, max_length=200)
+    positions: str | None = Field(default=None, max_length=200)
+    headcount: int | None = Field(default=None, ge=1, le=999)
+    land: str | None = None
+    city: str | None = Field(default=None, max_length=80)
+    details: str | None = Field(default=None, max_length=1000)
+
+    _c = field_validator("contact_person", "company", "website", "positions", "city", "details")(lambda cls, v: _clean(v))
+    _k = field_validator("contact")(lambda cls, v: _contact(v))
+    _l = field_validator("land")(lambda cls, v: _land(v))
+
+
+def lead_out(x: EmployerLead) -> dict:
+    return {"id": x.id, "company": x.company, "positions": x.positions, "headcount": x.headcount, "city": x.city, "land": x.land,
+            "contact": x.contact, "status": x.status, "created": _d(x.created_at)}
+
+
 class VacancyIn(BaseModel):
     title: str = Field(min_length=2, max_length=120)
     land: str | None = None
@@ -81,6 +121,12 @@ class OfferIn(MessageIn):
 
 class ApplyIn(MessageIn):
     vacancy_id: int
+
+
+class ReportIn(BaseModel):
+    reason: Literal["fee", "documents", "fake", "other"]
+    text: str | None = Field(default=None, max_length=300)
+    _c = field_validator("text")(lambda cls, v: _clean(v))
 
 
 class ActiveIn(BaseModel):
@@ -173,6 +219,7 @@ def build_jobs_router(settings: Settings, sm: async_sessionmaker, bot, verify) -
                         "seeker": seeker_public(sk) if sk else None}
 
             return {"seeker": seeker_own(p) if p else None, "employer": emp,
+                    "leads": [lead_out(x) for x in await jobs.leads(uid)],
                     "inbox": [await describe(c) for c in await jobs.inbox(uid)],
                     "outbox": [await describe(c) for c in await jobs.outbox(uid)]}
 
@@ -180,6 +227,25 @@ def build_jobs_router(settings: Settings, sm: async_sessionmaker, bot, verify) -
     async def vacancies(uid: Uid, land: str | None = None):
         async with sm() as s:
             return [vacancy_out(v, e) for v, e in await JobsRepository(s).list_vacancies(land)]
+
+    @r.post("/vacancies/{vacancy_id}/report")
+    async def report_vacancy(vacancy_id: int, body: ReportIn, uid: WUid):
+        """A user flags a published vacancy. Nothing is stored except the per-hour submission log;
+        admins get the vacancy, the reason and a link to the reporter, and decide."""
+        async with sm() as s:
+            await blocked(s, uid)
+            jobs = JobsRepository(s)
+            v = await s.get(Vacancy, vacancy_id)
+            if v is None or v.status != "approved":
+                raise HTTPException(404, "not_found")
+            try:
+                await jobs.check_submission_limit(uid, settings.submission_limit_per_hour)
+            except JobsError as ex:
+                fail(ex)
+            await jobs.log_submission(uid, "report")
+            await s.commit()
+            await notifier.report(s, v, uid, body.reason, body.text)
+            return {"ok": True}
 
     @r.put("/seeker")
     async def put_seeker(body: SeekerIn, uid: WUid):
@@ -220,6 +286,21 @@ def build_jobs_router(settings: Settings, sm: async_sessionmaker, bot, verify) -
             await s.commit()
             await notifier.to_admins(s, "employer", e)
             return {"status": e.status}
+
+    @r.post("/leads")
+    async def post_lead(body: LeadIn, uid: WUid):
+        async with sm() as s:
+            await blocked(s, uid)
+            jobs = JobsRepository(s)
+            try:
+                await jobs.check_submission_limit(uid, settings.submission_limit_per_hour)
+            except JobsError as ex:
+                fail(ex)
+            await jobs.log_submission(uid, "lead")
+            lead = await jobs.create_lead(uid, **body.model_dump())
+            await s.commit()
+            await notifier.to_admins(s, "lead", lead)
+            return lead_out(lead)
 
     @r.get("/seekers")
     async def seekers(uid: Uid, land: str | None = None):

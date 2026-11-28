@@ -8,7 +8,7 @@
 <script>
   // Apply the saved palette and mode before the first paint (no flash of the default theme).
   try { var t = JSON.parse(localStorage.getItem("ui_theme_v1") || "{}"), d = document.documentElement;
-        d.dataset.palette = t.palette || "emerald";
+        d.dataset.palette = ["sapphire", "amethyst", "amber", "graphite"].indexOf(t.palette) >= 0 ? t.palette : "amber";
         d.dataset.mode = t.mode === "light" || t.mode === "dark" ? t.mode
           : (window.Telegram && Telegram.WebApp && Telegram.WebApp.colorScheme === "light" ? "light" : "dark"); } catch (e) {}
 </script>
@@ -38,9 +38,10 @@
      One look for Telegram's light and dark themes. Source of truth: docs/DESIGN_SYSTEM.md */
   /* ---- Themes: a colour palette × light or dark. The user picks both in Profile → Appearance. ----
      Each palette defines its own accents and the night sky of the header; the mode decides surfaces and text. */
-  :root, [data-palette="emerald"] {
-    --p-deep: #04201A; --p-tint: #E8F4EE; --p-accent: #3FE0A0; --p-accent-ink: #03281D; --p-accent-l: #0A7A50;
-    --p-sky1: #031A14; --p-sky2: #07382B; --p-sky3: #0E5A44; --p-scene: #02140F;
+  /* default first: :root and [data-palette] weigh the same, so later blocks must be the other palettes */
+  :root, [data-palette="amber"] {
+    --p-deep: #1E1608; --p-tint: #F7F1E6; --p-accent: #FFC566; --p-accent-ink: #3A2400; --p-accent-l: #8F5300;
+    --p-sky1: #1E1404; --p-sky2: #3A270A; --p-sky3: #5C3F12; --p-scene: #140D02;
   }
   [data-palette="sapphire"] {
     --p-deep: #0B1628; --p-tint: #EAF0FA; --p-accent: #7DB2FF; --p-accent-ink: #06204A; --p-accent-l: #1D57C2;
@@ -49,10 +50,6 @@
   [data-palette="amethyst"] {
     --p-deep: #150F26; --p-tint: #F0ECFA; --p-accent: #BBA4FF; --p-accent-ink: #1E0F4A; --p-accent-l: #5E3DC4;
     --p-sky1: #140B2C; --p-sky2: #241650; --p-sky3: #3A2A78; --p-scene: #0C0720;
-  }
-  [data-palette="amber"] {
-    --p-deep: #1E1608; --p-tint: #F7F1E6; --p-accent: #FFC566; --p-accent-ink: #3A2400; --p-accent-l: #8F5300;
-    --p-sky1: #1E1404; --p-sky2: #3A270A; --p-sky3: #5C3F12; --p-scene: #140D02;
   }
   [data-palette="graphite"] {
     --p-deep: #111418; --p-tint: #EEF0F3; --p-accent: #D3DAE3; --p-accent-ink: #12171D; --p-accent-l: #374250;
@@ -143,6 +140,17 @@
   .page { display: none; }
   .page.on { display: block; animation: page-in 140ms linear both; }
   @keyframes page-in { from { opacity: 0; } to { opacity: 1; } }
+  /* Opening animation (see intro() in the script) */
+  .intro .sign::after { content: ""; position: absolute; inset: 0; background: #000; pointer-events: none;
+                        animation: lamp-on 900ms steps(1, end) both; }
+  .intro .sign .owner, .intro .sign .sub { animation: fade-in 300ms ease-out 700ms both; }
+  .intro #page-home .mainline, .intro #page-home .next-date, .intro #page-home .board-label,
+  .intro #page-home .board > li {
+    animation: rise 360ms cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(650ms + var(--i, 0) * 70ms); }
+  .intro #page-home .board { overflow: hidden; }
+  @keyframes lamp-on { 0% { opacity: .92; } 22% { opacity: .55; } 30% { opacity: .9; } 46% { opacity: .35; } 54% { opacity: .7; } 70% { opacity: .15; } 100% { opacity: 0; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  .intro #page-home.page.on { animation: none; }
   @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
   .head { padding: 24px 16px 4px; }
   .head h2 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
@@ -154,8 +162,6 @@
   .board-wrap { min-height: calc(var(--app-h, 100vh) - 170px); padding: 16px 0 8px; }
   .board { list-style: none; margin: 0 16px; padding: 0; color: var(--ink); border-radius: var(--radius-card); overflow: hidden;
            background: var(--plate); border: 1px solid var(--plate-edge); }
-  .board.later { background: transparent; border-style: dashed; }
-  .board.later .dest { font-weight: 400; }
   .board > li:last-child { border-bottom: 0; }
   .board > li { border-bottom: 1px solid var(--board-line); }
   .board-label { margin: 16px 16px 2px; color: var(--pencil); font-size: 15px; }
@@ -164,7 +170,6 @@
   /* platform number: a filled square plate, like the Gleis signs on German stations */
   .gleis { grid-row: span 2; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 3px;
            background: var(--ink); color: var(--platform); font-weight: 600; font-size: 17px; }
-  .board.later .gleis { background: transparent; color: var(--pencil); box-shadow: inset 0 0 0 1.5px var(--rim); }
   .dest { font-weight: 600; font-size: 17px; line-height: 1.3; }
   .via { grid-column: 2 / 4; font-size: 15px; color: var(--pencil); }
   .announce { display: none; margin: 0 16px 16px 76px; padding: 2px 0 2px 12px; border-left: 3px solid var(--signal); }
@@ -178,14 +183,18 @@
               padding: 16px 16px 16px; border: 0; border-radius: var(--radius); text-align: left; cursor: pointer;
               background: var(--signal); color: var(--on-signal); border-radius: var(--radius-card); box-shadow: var(--lip);
               transition: transform 120ms ease-out; }
-  .mainline:active { transform: translateY(1px); box-shadow: inset 0 -1px 0 rgba(0,0,0,.28); }
-  .mainline .gleis { grid-row: span 4; width: 42px; height: 42px; background: var(--on-signal); color: var(--signal); font-size: 20px; }
+  .mainline .gleis { grid-row: span 3; width: 42px; height: 42px; background: var(--on-signal); color: var(--signal); font-size: 20px; }
   .mainline:focus-visible { outline: 3px solid var(--on-board); outline-offset: 2px; }
   .m-dest { font-size: 26px; font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; }
   .m-via { font-size: 15px; }
   .m-count { font-size: 15px; font-weight: 600; }
-  .m-cta { margin-top: 12px; justify-self: start; padding: 7px 14px; border-radius: var(--radius-tag);
-           background: var(--on-signal); color: var(--on-board); font-weight: 600; font-size: 15px; }
+  .m-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; grid-column: 1 / -1; }
+  .m-cta, .m-emp { min-height: 40px; padding: 7px 14px; white-space: nowrap; border: 0; border-radius: var(--radius-tag); font-weight: 600; font-size: 15px;
+                   cursor: pointer; transition: transform 100ms ease-out; }
+  .m-cta { background: var(--on-signal); color: var(--on-board); }
+  .m-emp { background: transparent; color: var(--on-signal); box-shadow: inset 0 0 0 1.5px var(--on-signal); }
+  .m-cta:active, .m-emp:active { transform: translateY(1px); }
+  .mainline button:focus-visible { outline: 2px solid var(--on-signal); outline-offset: 2px; }
 
   /* ---- Links ---- */
   .links { list-style: none; margin: 4px 0 0; padding: 0; }
@@ -253,6 +262,42 @@
   .dep, .topics summary, .vac-head { transition: background-color 180ms var(--ease); }
   .dep:active, .topics summary:active, .vac-head:active { background-color: rgba(255,255,255,.04); }
   .topics .links { padding: 0 16px 8px; }
+  .points { margin: 0; padding: 0 16px 0 34px; font-size: 15px; }
+  .points li { margin: 0 0 6px; max-width: 60ch; }
+  .checked { margin: 4px 16px 4px; font-size: 13px; color: var(--pencil); }
+  .checked a { color: var(--pencil); text-underline-offset: 3px; }
+  /* News crawl */
+  .ticker { display: flex; align-items: stretch; margin: 16px 0 0; background: var(--board); color: var(--on-board);
+            border-top: 2px solid var(--signal); overflow: hidden; }
+  .tk-tag { flex: none; display: flex; align-items: center; padding: 0 12px; background: var(--signal); color: var(--on-signal);
+            font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .tk-win { flex: 1; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+            mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent); }
+  .tk-track { display: flex; width: max-content; animation: tk var(--tk-dur, 24s) linear infinite; }
+  .ticker:active .tk-track, .ticker:hover .tk-track, .ticker:focus-within .tk-track { animation-play-state: paused; }
+  .tk-run { display: flex; }
+  .tk-item { all: unset; cursor: pointer; padding: 10px 24px 10px 0; font-size: 15px; white-space: nowrap; }
+  .tk-item::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 12px 2px 0; background: var(--signal); }
+  .tk-item time { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tk-item:focus-visible { outline: 2px solid var(--on-board); }
+  @keyframes tk { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) {
+    .ticker { flex-direction: column; } .tk-tag { padding: 6px 12px; } .tk-win { -webkit-mask-image: none; mask-image: none; }
+    .tk-track { animation: none; width: auto; display: block; } .tk-run { display: block; } .tk-run[aria-hidden] { display: none; }
+    .tk-item { display: block; white-space: normal; padding: 8px 12px; }
+  }
+  .board.later { background: transparent; border-style: dashed; }
+  .board.later li { padding: 12px 16px; }
+  .soon-name { display: block; font-weight: 600; font-size: 17px; line-height: 1.3; }
+  .board.later .via { display: block; }
+  .next-date { all: unset; box-sizing: border-box; display: block; width: calc(100% - 32px); margin: 8px 16px 0; padding: 10px 12px;
+               border-left: 3px solid var(--signal); font-size: 15px; cursor: pointer; }
+  .next-date:focus-visible { outline: 2px solid var(--signal); }
+  .dates { list-style: none; margin: 12px 16px 0; padding: 0; }
+  .dates li { display: grid; grid-template-columns: 96px 1fr 44px; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+  .dates time { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .dates b { display: block; font-weight: 600; } .dates .meta { display: block; font-size: 13px; color: var(--pencil); }
+  .date-del { width: 44px; height: 44px; border: 0; background: none; color: var(--pencil); font-size: 22px; cursor: pointer; }
 
   /* ---- Badges and tags ---- */
   .badge { display: inline-block; font-size: 13px; font-weight: 600; padding: 2px 8px; margin-top: 8px; border-radius: var(--radius-tag);
@@ -317,7 +362,7 @@
   .saved { height: 20px; margin: 8px 0 0; font-size: 13px; color: var(--success); opacity: 0; transform: translateY(4px);
            transition: opacity 200ms var(--ease), transform 200ms var(--ease); }
   .saved.on { opacity: 1; transform: none; }
-  .swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 8px; }
+  .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
   .swatch { display: grid; justify-items: center; gap: 6px; padding: 8px 2px; border: 0; border-radius: var(--radius); background: transparent;
             font-size: 12px; color: var(--pencil); cursor: pointer; transition: background-color 180ms var(--ease); }
   .swatch__chip { width: 34px; height: 34px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.18);
@@ -334,6 +379,23 @@
   .pick button { background: transparent; border: 1px solid var(--rim); border-radius: var(--radius); }
   .pick button:active { transform: translateY(1px); }
   .pick button[aria-checked="true"] { background: var(--signal); border-color: var(--signal); box-shadow: var(--lip); }
+
+  /* ---- Ad check and reports ---- */
+  .checklist { list-style: none; margin: 8px 16px 0; padding: 0; counter-reset: q; }
+  .checklist li { padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .checklist li p { margin: 0; font-size: 15px; }
+  .checklist .seg { margin-top: 8px; max-width: 220px; }
+  .verdict { margin: 16px 16px 0; padding: 12px 16px; border-radius: var(--radius-card); border-left: 4px solid var(--rim); background: var(--plate); }
+  .verdict p { margin: 0; font-weight: 600; }
+  .verdict.bad { border-left-color: var(--danger); } .verdict.warn { border-left-color: var(--signal); } .verdict.ok { border-left-color: var(--success); }
+  .quiet-link { all: unset; display: inline-block; margin-top: 12px; padding: 8px 0; font-size: 13px; color: var(--pencil);
+                text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .report { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--rule); }
+
+  /* ---- Employer lead ---- */
+  .lead-contact { border-left: 4px solid var(--signal); }
+  .field > .lbl { display: block; }
+  .items .item .badge { margin-top: 6px; }
 
   /* ---- Step-by-step profile ---- */
   .wiz-progress { margin: 16px 16px 0; font-size: 13px; color: var(--pencil); }
@@ -439,6 +501,7 @@
   <section class="page" id="page-profile"></section>
   <section class="page" id="page-info"></section>
   <section class="page" id="page-privacy"></section>
+  <section class="page" id="page-dates"></section>
 </main>
 
 <nav id="nav"></nav>
@@ -453,15 +516,15 @@ const cssVar = (v) => getComputedStyle(document.documentElement).getPropertyValu
 
 // What the header scene shows; set from the user's job route (renderSign), read by the canvas loop.
 // rain: waiting for review or for offers; train "standing": an offer waits for an answer, otherwise trains pass by.
-const SCENE = { rain: true, train: "passing", ink: "#02140F" };
+const SCENE = { rain: true, train: "passing", ink: "#140D02" };
 
 // ---- Appearance: palette × mode, chosen in Profile. Saved on this phone and in Telegram's cloud. ----
-const PALETTES = ["emerald", "sapphire", "amethyst", "amber", "graphite"];
+const PALETTES = ["amber", "sapphire", "amethyst", "graphite"];   // amber is the default (warm station lamp)
 const THEME_KEY = "ui_theme_v1";
 function readTheme() {
   try { const t = JSON.parse(localStorage.getItem(THEME_KEY) || "{}");
-        return { mode: ["auto", "dark", "light"].includes(t.mode) ? t.mode : "auto", palette: PALETTES.includes(t.palette) ? t.palette : "emerald" }; }
-  catch { return { mode: "auto", palette: "emerald" }; }
+        return { mode: ["auto", "dark", "light"].includes(t.mode) ? t.mode : "auto", palette: PALETTES.includes(t.palette) ? t.palette : "amber" }; }
+  catch { return { mode: "auto", palette: "amber" }; }
 }
 let THEME = readTheme();
 function applyTheme(t = THEME, persist = false) {
@@ -482,7 +545,8 @@ applyTheme();
 tg?.onEvent?.("themeChanged", () => { if (THEME.mode === "auto") applyTheme(); });
 try { tg?.CloudStorage?.getItem(THEME_KEY, (e, v) => {   // same look on another phone
   if (e || !v) return;
-  try { const t = JSON.parse(v); if (t.mode !== THEME.mode || t.palette !== THEME.palette) { applyTheme({ mode: t.mode, palette: t.palette }); try { localStorage.setItem(THEME_KEY, v); } catch {} if (typeof renderProfile === "function" && META) renderProfile(); } } catch {}
+  try { const t = JSON.parse(v); if (!PALETTES.includes(t.palette)) t.palette = "amber";
+        if (t.mode !== THEME.mode || t.palette !== THEME.palette) { applyTheme({ mode: t.mode, palette: t.palette }); try { localStorage.setItem(THEME_KEY, v); } catch {} if (typeof renderProfile === "function" && META) renderProfile(); } } catch {}
 }); } catch {}
 
 // Night platform: rain, a warm station lamp with a light cone, low drifting fog.
@@ -615,21 +679,30 @@ const I18N = {
     nav: { home: "Табло", jobs: "Робота", profile: "Профіль", info: "Довідник", privacy: "Дані" },
     sections: [
       ["jobs", "Робота", "Вакансії в Німеччині і ваша анкета", 1],
-      ["documents", "Документи", "Розбір німецьких листів", 0],
-      ["housing", "Житло", "Терміни, документи, калькулятор, лист", 1],
-      ["translator", "Перекладач", "Німецька, українська, російська", 0],
-      ["ai", "Питання й відповіді", "Про життя в Німеччині, з офіційними джерелами", 0],
+      ["dates", "Мої терміни", "Бот нагадає про термін у Jobcenter, лист чи Kita", 1],
       ["info", "Довідник", "Anmeldung, Jobcenter, страхування та інше", 1],
+      // in the works: the second field says what will be there
+      ["housing", "Житло", "Квартири, які підходять під оплату від Jobcenter чи Sozialamt, і допомога з документами для оренди", 0],
+      ["lawyers", "Юристи та допомога", "Список юристів і консультацій для українців: перебування, Jobcenter, оренда, робота", 0],
+      ["courses", "Мовні курси", "Список репетиторів німецької та мовних курсів", 0],
+      ["documents", "Документи", "Розбір німецьких листів: фото листа — переклад, строки й наступний крок", 0],
+      ["translator", "Перекладач", "Німецька, українська, російська: текст, фото й голосові", 0],
+      ["ai", "Питання й відповіді", "Відповіді про життя в Німеччині з офіційними джерелами", 0],
     ],
     soon: {
       documents: "Ви зможете надіслати фото чи PDF листа в чат і отримати переклад, пояснення простими словами, строки й наступні кроки. Поки розділ готується, бот не дає вигаданих відповідей.",
       translator: "Переклад з німецької на українську і назад: з тексту, фото й голосових. Розділ готується.",
       ai: "Відповіді на питання про життя в Німеччині з посиланнями на офіційні джерела. Розділ готується, поки дивіться довідник.",
     },
-    toChat: "Повернутися в чат", later: "Поки готуємо", help: "Допомога", findJob: "Шукати роботу", openVac: (n) => `Відкрито вакансій: ${n}`,
+    dates: { title: "Мої терміни", intro: "Бот нагадає в чаті за 3 дні та напередодні.", add: "Додати", what: "Що за термін", when: "Дата",
+      quick: ["Термін у Jobcenter", "Відповісти на лист", "Weiterbewilligungsantrag", "Ausländerbehörde", "Kita"],
+      status24: "Кінець статусу §24", none: "Поки немає дат.", del: "Видалити", added: "Додано. Бот нагадає в чаті.",
+      left: (n) => n <= 0 ? "сьогодні" : n === 1 ? "завтра" : `через ${n} дн.`,
+      next: (t, d, w) => `Найближчий термін: ${t}, ${d}, ${w}`, empty: "Мої терміни: бот нагадає про важливі дати" },
+    toChat: "Повернутися в чат", later: "Працюємо над випуском", help: "Допомога", findJob: "Шукати роботу", openVac: (n) => `Відкрито вакансій: ${n}`,
     profileHead: "Профіль", profileNote: "Відповіді допомагають давати точніші підказки. Заповнюйте лише те, що хочете.",
     appearance: "Оформлення", themeMode: "Тема", themeAuto: "Як у Telegram", themeDark: "Темна", themeLight: "Світла", palette: "Колір",
-    palettes: { emerald: "Смарагд", sapphire: "Сапфір", amethyst: "Аметист", amber: "Бурштин", graphite: "Графіт" },
+    palettes: { sapphire: "Сапфір", amethyst: "Аметист", amber: "Бурштин", graphite: "Графіт" },
     aboutYou: "Про вас", savedShort: "Збережено",
     language: "Мова", land: "Федеральна земля", city: "Місто", level: "Рівень німецької", goal: "З чим потрібна допомога",
     status: "Статус перебування", broadcast: "Надсилати мені оголошення бота",
@@ -637,7 +710,7 @@ const I18N = {
     goals: { documents: "Документи", jobs: "Робота", housing: "Житло", translation: "Переклад", other: "Інше" },
     statuses: { p24: "§24, тимчасовий захист", other: "Інший дозвіл" },
     infoHead: "Довідник", infoNote: "Лише офіційні сайти. Правила можуть відрізнятися в різних землях і містах, тож уточнюйте на місці.",
-    checked: (d) => `посилання перевірено ${d}`,
+    checked: (d) => `посилання перевірено ${d}`, changesHead: "Що змінилося", answerChecked: (d) => `Перевірено ${d}`, source: "Джерело",
     privacyHead: "Мої дані",
     privacyText: "Ми зберігаємо тільки анкету: мову, землю, місто, рівень німецької, мету і, якщо ви вказали, статус. Тексти листів і документів після обробки не зберігаються.",
     privacyWarn: "Ніколи не надсилайте боту паролі, PIN-коди чи дані банківських карток.",
@@ -664,21 +737,30 @@ const I18N = {
     nav: { home: "Табло", jobs: "Работа", profile: "Профиль", info: "Справочник", privacy: "Данные" },
     sections: [
       ["jobs", "Работа", "Вакансии в Германии и ваша анкета", 1],
-      ["documents", "Документы", "Разбор немецких писем", 0],
-      ["housing", "Жильё", "Термины, документы, калькулятор, письмо", 1],
-      ["translator", "Переводчик", "Немецкий, украинский, русский", 0],
-      ["ai", "Вопросы и ответы", "О жизни в Германии, с официальными источниками", 0],
+      ["dates", "Мои сроки", "Бот напомнит о термине в Jobcenter, письме или Kita", 1],
       ["info", "Справочник", "Anmeldung, Jobcenter, страховка и другое", 1],
+      // in the works: the second field says what will be there
+      ["housing", "Жильё", "Квартиры, которые подходят под оплату от Jobcenter или Sozialamt, и помощь с документами для аренды", 0],
+      ["lawyers", "Юристы и помощь", "Список юристов и консультаций для украинцев: пребывание, Jobcenter, аренда, работа", 0],
+      ["courses", "Языковые курсы", "Список репетиторов немецкого и языковых курсов", 0],
+      ["documents", "Документы", "Разбор немецких писем: фото письма — перевод, сроки и следующий шаг", 0],
+      ["translator", "Переводчик", "Немецкий, украинский, русский: текст, фото и голосовые", 0],
+      ["ai", "Вопросы и ответы", "Ответы о жизни в Германии с официальными источниками", 0],
     ],
     soon: {
       documents: "Вы сможете отправить фото или PDF письма в чат и получить перевод, объяснение простыми словами, сроки и следующие шаги. Пока раздел готовится, бот не даёт выдуманных ответов.",
       translator: "Перевод с немецкого на украинский и русский и обратно: из текста, фото и голосовых. Раздел готовится.",
       ai: "Ответы на вопросы о жизни в Германии со ссылками на официальные источники. Раздел готовится, пока смотрите справочник.",
     },
-    toChat: "Вернуться в чат", later: "Пока готовим", help: "Помощь", findJob: "Искать работу", openVac: (n) => `Открыто вакансий: ${n}`,
+    dates: { title: "Мои сроки", intro: "Бот напомнит в чате за 3 дня и накануне.", add: "Добавить", what: "Что за срок", when: "Дата",
+      quick: ["Термин в Jobcenter", "Ответить на письмо", "Weiterbewilligungsantrag", "Ausländerbehörde", "Kita"],
+      status24: "Конец статуса §24", none: "Пока нет дат.", del: "Удалить", added: "Добавлено. Бот напомнит в чате.",
+      left: (n) => n <= 0 ? "сегодня" : n === 1 ? "завтра" : `через ${n} дн.`,
+      next: (t, d, w) => `Ближайший срок: ${t}, ${d}, ${w}`, empty: "Мои сроки: бот напомнит о важных датах" },
+    toChat: "Вернуться в чат", later: "Работаем над выпуском", help: "Помощь", findJob: "Искать работу", openVac: (n) => `Открыто вакансий: ${n}`,
     profileHead: "Профиль", profileNote: "Ответы помогают давать более точные подсказки. Заполняйте только то, что хотите.",
     appearance: "Оформление", themeMode: "Тема", themeAuto: "Как в Telegram", themeDark: "Тёмная", themeLight: "Светлая", palette: "Цвет",
-    palettes: { emerald: "Изумруд", sapphire: "Сапфир", amethyst: "Аметист", amber: "Янтарь", graphite: "Графит" },
+    palettes: { sapphire: "Сапфир", amethyst: "Аметист", amber: "Янтарь", graphite: "Графит" },
     aboutYou: "О вас", savedShort: "Сохранено",
     language: "Язык", land: "Федеральная земля", city: "Город", level: "Уровень немецкого", goal: "С чем нужна помощь",
     status: "Статус пребывания", broadcast: "Присылать мне объявления бота",
@@ -686,7 +768,7 @@ const I18N = {
     goals: { documents: "Документы", jobs: "Работа", housing: "Жильё", translation: "Перевод", other: "Другое" },
     statuses: { p24: "§24, временная защита", other: "Другое разрешение" },
     infoHead: "Справочник", infoNote: "Только официальные сайты. Правила могут отличаться в разных землях и городах, поэтому уточняйте на месте.",
-    checked: (d) => `ссылка проверена ${d}`,
+    checked: (d) => `ссылка проверена ${d}`, changesHead: "Что изменилось", answerChecked: (d) => `Проверено ${d}`, source: "Источник",
     privacyHead: "Мои данные",
     privacyText: "Мы храним только анкету: язык, землю, город, уровень немецкого, цель и, если вы указали, статус. Тексты писем и документов после обработки не сохраняются.",
     privacyWarn: "Никогда не отправляйте боту пароли, PIN-коды и данные банковских карт.",
@@ -753,7 +835,7 @@ function toast(text) {
 }
 
 function show(page) {
-  for (const p of ["home", "jobs", "housing", "profile", "info", "privacy"]) $("page-" + p).classList.toggle("on", p === page);
+  for (const p of ["home", "jobs", "housing", "profile", "info", "privacy", "dates"]) $("page-" + p).classList.toggle("on", p === page);
   $("nav").querySelectorAll("button").forEach(b =>
     b.dataset.page === page ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
   window.scrollTo(0, 0);
@@ -772,8 +854,8 @@ function renderNav() {
   });
 }
 
-function linkList(topic) {
-  const seen = new Set();
+function linkList(topic, skip) {
+  const seen = new Set(skip ? [skip] : []);
   return `<ul class="links">${SOURCES.filter(x => x.topic === topic && !seen.has(x.url) && seen.add(x.url)).map(x =>
     `<li><a href="${esc(x.url)}" data-ext><span class="name">${esc(lang === "ru" ? x.title_ru : x.title_uk)}</span>
      <span class="meta">${esc(host(x.url))}${x.checked_at ? ", " + esc(L().checked(fmtDate(x.checked_at))) : ""}</span></a></li>`
@@ -811,7 +893,8 @@ function renderSign() {
   const place = placeName(s?.city || ME?.city, s?.land || ME?.land);
   $("owner").textContent = T.yours;
   $("updated").textContent = `${hh}:${mm}`; $("updated").dateTime = `${hh}:${mm}`;
-  $("title").textContent = place || T.noCity;
+  const tt = $("title"), name = place || T.noCity;
+  if (tt._flap) { tt._flap = name; tt.setAttribute("aria-label", name); } else tt.textContent = name;
   $("station-sub").textContent = s?.position || (place ? "" : T.noCityHint);
   SCENE.rain = st === null || st === "review" || st === "published";          // waiting
   SCENE.train = st === "offers" || st === "contact" ? "standing" : "passing";  // an offer has arrived
@@ -824,34 +907,44 @@ function renderHome() {
   const st = jobState();
   const waiting = (JOBS?.me?.inbox || []).filter(c => c.kind === "offer" && c.status === "sent").length;
   $("page-home").innerHTML = `<div class="board-wrap">
-    <button class="mainline" data-k="${main[0]}">
+    <div class="mainline" data-k="${main[0]}">
       <span class="gleis" aria-hidden="true">1</span>
       <span class="m-dest">${esc(main[1])}</span>
       <span class="m-via">${esc(st ? (st === "offers" ? L().jobLine.offers(waiting) : L().jobLine[st]) : main[2])}</span>
       ${st ? `<span class="m-count">${esc(L().step(ROUTE[st][0] + 1, L().steps[ROUTE[st][0]]))}</span>`
            : nVac ? `<span class="m-count">${esc(L().openVac(nVac))}</span>` : ""}
-      <span class="m-cta">${esc(st ? L().jobCta[st] : L().findJob)}</span>
-    </button>
-    ${[[1, L().help], [0, L().later]].map(([ok, label]) => `<p class="board-label">${esc(label)}</p>
-    <ol class="board ${ok ? "" : "later"}">${rest.filter(r => !!r[3] === !!ok).map(([k, name, via]) => `
+      <span class="m-actions"><button type="button" class="m-emp" id="m-emp">${esc(JL().lead.btn)}</button><button type="button" class="m-cta" id="m-cta">${esc(st ? L().jobCta[st] : L().findJob)}</button></span>
+    </div>
+    ${tg?.initData && DATES?.length ? nextDateLine() : ""}
+    <p class="board-label">${esc(L().help)}</p>
+    ${[1].map((ok) => `
+    <ol class="board">${rest.filter(r => !!r[3] === !!ok && (r[0] !== "dates" || tg?.initData)).map(([k, name, via], j) => `
     <li data-k="${k}">
       <button class="dep" aria-expanded="false">
-        <span class="gleis" aria-hidden="true">${rest.findIndex(r => r[0] === k) + 2}</span>
+        <span class="gleis" aria-hidden="true">${j + 2}</span>
         <span class="dest">${esc(name)}</span>
         <span class="via">${esc(via)}</span>
       </button>
       <div class="announce">${sheetBody(k)}</div>
-    </li>`).join("")}</ol>`).join("")}</div>`;
-  $("page-home").querySelector(".mainline").onclick = () => {
+    </li>`).join("")}</ol>`).join("")}
+    <p class="board-label">${esc(L().later)}</p>
+    <ul class="board later">${rest.filter(r => !r[3]).map(([k, name, what]) => `
+      <li data-soon="${k}"><span class="soon-name">${esc(name)}</span><span class="via">${esc(what)}</span></li>`).join("")}</ul></div>`;
+  const openJobs = () => {
     JOBS.sub = st === "new" || st === "rejected" ? "form" : st === "offers" ? "inbox" : null;
     renderJobs(); show("jobs");
   };
+  $("page-home").querySelector(".mainline").onclick = (ev) => { if (!ev.target.closest(".m-emp")) openJobs(); };
+  $("m-emp").onclick = () => openLead("home");
+  if (document.documentElement.classList.contains("intro")) introIndex();
+  const nd = $("next-date"); if (nd) nd.onclick = () => show("dates");
   renderSign();
-  $("page-home").querySelectorAll(".board > li").forEach(li => {
+  $("page-home").querySelectorAll(".board:not(.later) > li").forEach(li => {
     const btn = li.querySelector(".dep");
     btn.onclick = () => {
       if (li.dataset.k === "info") return show("info");
       if (li.dataset.k === "housing") return show("housing");
+      if (li.dataset.k === "dates") return show("dates");
       const open = !li.classList.contains("open");
       $("page-home").querySelectorAll(".board > li.open").forEach(o => {
         o.classList.remove("open"); o.querySelector(".dep").setAttribute("aria-expanded", "false"); });
@@ -949,11 +1042,38 @@ async function saveProfile(patch) {
   } catch { toast(L().error); renderProfile(); }
 }
 
+// News crawl, like the strip at the bottom of a TV news channel: the changes run right to left in a loop.
+// The track holds the list twice so the loop has no seam; the copy is hidden from screen readers.
+// Tap a headline to open its topic; touching the strip pauses it. Reduced motion → a plain list.
+function ticker(CH) {
+  const item = (c, hidden) => `<button type="button" class="tk-item" data-topic="${esc(c.topic)}"${hidden ? ' tabindex="-1"' : ""}>
+      <time datetime="${esc(c.date)}">${esc(fmtDate(c.date))}</time> ${esc(c[lang] || c.uk)}</button>`;
+  const words = CH.reduce((n, c) => n + (c[lang] || c.uk).length, 0);
+  return `<section class="ticker" aria-label="${esc(L().changesHead)}">
+    <span class="tk-tag">${esc(L().changesHead)}</span>
+    <div class="tk-win"><div class="tk-track" style="--tk-dur:${Math.max(18, Math.round(words / 6))}s">
+      <div class="tk-run">${CH.map(c => item(c, false)).join("")}</div>
+      <div class="tk-run" aria-hidden="true">${CH.map(c => item(c, true)).join("")}</div>
+    </div></div></section>`;
+}
+
+// Reference: what changed (dated, newest first), then topics. A topic opens to a short answer with its
+// check date and source, then the official links. Rules live in app/data/guides.py with their sources.
 function renderInfo() {
+  const G = META.guides || {}, CH = META.changes || [];
+  const answer = (k) => { const g = G[k]; if (!g) return "";
+    return `<ul class="points">${(g[lang] || g.uk).map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+      <p class="checked">${esc(L().answerChecked(fmtDate(g.checked)))}, ${esc(L().source.toLowerCase())}: <a href="${esc(g.source.url)}" data-ext>${esc(g.source.title)}</a></p>`; };
   $("page-info").innerHTML = `<div class="head"><h2>${esc(L().infoHead)}</h2><p>${esc(L().infoNote)}</p></div>
+    ${CH.length ? ticker(CH) : ""}
     <div class="topics">${Object.entries(META.topics).map(([k, t]) =>
-      `<details><summary>${esc(t[lang] || t.uk)}</summary>${linkList(k)}</details>`).join("")}</div>`;
+      `<details id="topic-${k}"><summary>${esc(t[lang] || t.uk)}</summary>${answer(k)}${k === "safety" && tg?.initData ? `<p style="margin:4px 16px 8px"><button type="button" class="btn line" data-check>${esc(JL().check.title)}</button></p>` : ""}${linkList(k, (META.guides || {})[k]?.source.url)}</details>`).join("")}</div>`;
   bindLinks($("page-info"));
+  $("page-info").querySelectorAll("[data-check]").forEach(b => b.onclick = () => { JOBS.sub = "check"; renderJobs(); show("jobs"); window.scrollTo(0, 0); });
+  $("page-info").querySelectorAll("[data-topic]").forEach(b => b.onclick = () => {
+    const d = $("topic-" + b.dataset.topic); if (!d) return;
+    d.open = true; d.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  });
 }
 
 function renderPrivacy() {
@@ -996,7 +1116,33 @@ const J = {
     applyLabel: "Ваше повідомлення роботодавцю (можна залишити як є)",
     applied: "Ви вже відгукнулися", needProfile: "Щоб відгукнутися, спочатку заповніть анкету.",
     sentForReview: "Надіслано. Адміністратор перевірить і передасть.",
-    employerLink: "Ви роботодавець? Розмістіть вакансію",
+    lead: { btn: "Я роботодавець", title: "Анкета компанії",
+      intro: "Її бачить лише адміністратор. Після схвалення ми зв’яжемося з вами.",
+      company: "Назва фірми", person: "Контактна особа", contactLabel: "Телефон або Telegram для зв’язку", contactPh: "+49 151… або @username",
+      sharePhone: "Мій номер з Telegram", phoneNotShared: "Номер не отримали. Введіть його вручну.",
+      badContact: "Вкажіть телефон (від 7 цифр), @username або e-mail", website: "Сайт (за бажанням)",
+      send: "Надіслати на перевірку", sent: "Анкету надіслано. Адміністратор перевірить її.",
+      pendingText: "Анкету перевіряє адміністратор. Коли схвалить, бот напише вам у чат.",
+      approvedText: (c) => `Анкету схвалено. Ми зв’яжемося з вами: ${c}.`,
+      rejectedText: "Попередню анкету не схвалили. Перевірте назву фірми й контакт." },
+    check: { link: "Перевірити оголошення з чату", title: "Перевірити оголошення",
+      intro: "Про вакансію чи квартиру, яку ви знайшли в чаті або на сайті.", yes: "Так", no: "Ні",
+      qs: ["Просять заплатити наперед: завдаток, ключі, «оформлення», «за місце»?",
+           "Просять фото паспорта, дані банку чи пароль ще до договору?",
+           "Просять відкрити рахунок або пройти відеоідентифікацію?",
+           "Спілкування лише в месенджері, без дзвінка, зустрічі чи перегляду?",
+           "Занадто добре: дуже низька оренда або дуже висока оплата за просту роботу?",
+           "Фірму чи власника не знайти в інтернеті, немає Impressum?"],
+      bad: "Схоже на шахрайство. Не платіть і не надсилайте документи.",
+      warn: "Є тривожні ознаки. Перевірте фірму чи власника, перш ніж щось надсилати.",
+      ok: "Явних ознак шахрайства немає. Все одно не платіть до перегляду й договору.",
+      paidTitle: "Якщо вже заплатили",
+      paid: ["Одразу зверніться в банк.", "Збережіть скріншоти листування.", "Подайте заяву в поліцію, це можна зробити онлайн."],
+      src: "За порадами Verbraucherzentrale та EVZ, перевірено 17.11.2026." },
+    report: { link: "Поскаржитися", title: "Що не так з вакансією?",
+      reasons: { fee: "Просять гроші", documents: "Просять документи чи дані банку", fake: "Схоже на фейк", other: "Інше" },
+      note: "Коментар (необов’язково)", send: "Надіслати скаргу", sent: "Дякуємо. Адміністратор перевірить вакансію.", cancel: "Скасувати" },
+    employerLink: "Ви роботодавець? Заповніть анкету компанії",
     formTitle: "Анкета", formHint: "Не пишіть телефон чи адресу. Бот сам передасть контакти, коли ви погодитесь на запрошення.",
     wiz: { progress: (n) => `Крок ${n} з 6`, anon: "Ім’я, телефон і фото роботодавець не побачить.", q1: "Яку роботу шукаєте?", q2: "Де хочете працювати?", q3: "Яка зайнятість підходить?",
       q4: "Як ви знаєте німецьку?", q5: "Який у вас досвід?", q6: "Що ще розповісти про себе?", popular: "Часто шукають:",
@@ -1054,7 +1200,33 @@ const J = {
     applyLabel: "Ваше сообщение работодателю (можно оставить как есть)",
     applied: "Вы уже откликнулись", needProfile: "Чтобы откликнуться, сначала заполните анкету.",
     sentForReview: "Отправлено. Администратор проверит и передаст.",
-    employerLink: "Вы работодатель? Разместите вакансию",
+    lead: { btn: "Я работодатель", title: "Анкета компании",
+      intro: "Её видит только администратор. После одобрения мы свяжемся с вами.",
+      company: "Название фирмы", person: "Контактное лицо", contactLabel: "Телефон или Telegram для связи", contactPh: "+49 151… или @username",
+      sharePhone: "Мой номер из Telegram", phoneNotShared: "Номер не получили. Введите его вручную.",
+      badContact: "Укажите телефон (от 7 цифр), @username или e-mail", website: "Сайт (по желанию)",
+      send: "Отправить на проверку", sent: "Анкета отправлена. Администратор её проверит.",
+      pendingText: "Анкету проверяет администратор. Когда одобрит, бот напишет вам в чат.",
+      approvedText: (c) => `Анкета одобрена. Мы свяжемся с вами: ${c}.`,
+      rejectedText: "Прошлую анкету не одобрили. Проверьте название фирмы и контакт." },
+    check: { link: "Проверить объявление из чата", title: "Проверить объявление",
+      intro: "О вакансии или квартире, которую вы нашли в чате или на сайте.", yes: "Да", no: "Нет",
+      qs: ["Просят заплатить заранее: залог, ключи, «оформление», «за место»?",
+           "Просят фото паспорта, данные банка или пароль ещё до договора?",
+           "Просят открыть счёт или пройти видеоидентификацию?",
+           "Общение только в мессенджере, без звонка, встречи или просмотра?",
+           "Слишком хорошо: очень низкая аренда или очень высокая оплата за простую работу?",
+           "Фирму или владельца не найти в интернете, нет Impressum?"],
+      bad: "Похоже на мошенничество. Не платите и не отправляйте документы.",
+      warn: "Есть тревожные признаки. Проверьте фирму или владельца, прежде чем что-то отправлять.",
+      ok: "Явных признаков мошенничества нет. Всё равно не платите до просмотра и договора.",
+      paidTitle: "Если уже заплатили",
+      paid: ["Сразу обратитесь в банк.", "Сохраните скриншоты переписки.", "Подайте заявление в полицию, это можно сделать онлайн."],
+      src: "По советам Verbraucherzentrale и EVZ, проверено 17.11.2026." },
+    report: { link: "Пожаловаться", title: "Что не так с вакансией?",
+      reasons: { fee: "Просят деньги", documents: "Просят документы или данные банка", fake: "Похоже на фейк", other: "Другое" },
+      note: "Комментарий (необязательно)", send: "Отправить жалобу", sent: "Спасибо. Администратор проверит вакансию.", cancel: "Отмена" },
+    employerLink: "Вы работодатель? Заполните анкету компании",
     formTitle: "Анкета", formHint: "Не пишите телефон и адрес. Бот сам передаст контакты, когда вы согласитесь на приглашение.",
     wiz: { progress: (n) => `Шаг ${n} из 6`, anon: "Имя, телефон и фото работодатель не увидит.", q1: "Какую работу ищете?", q2: "Где хотите работать?", q3: "Какая занятость подходит?",
       q4: "Как вы знаете немецкий?", q5: "Какой у вас опыт?", q6: "Что ещё рассказать о себе?", popular: "Часто ищут:",
@@ -1135,6 +1307,7 @@ async function loadJobs() {
 
 function jobsBack() {
   if (wizBack()) return true;
+  if (JOBS.sub === "lead" && JOBS.leadFrom === "home") { JOBS.sub = null; JOBS.leadFrom = null; return false; }   // back to the board
   if (JOBS.sub) { JOBS.sub = null; renderJobs(); window.scrollTo(0, 0); return true; }
   if (JOBS.view === "employer" && JOBS.me?.seeker) { JOBS.view = "seeker"; renderJobs(); return true; }
   return false;
@@ -1156,6 +1329,8 @@ function renderJobs() {
   const body = $("jbody");
   if (sub === "form") return jSeekerForm(body);
   if (sub === "inbox") return jInbox(body);
+  if (sub === "lead") return jLead(body);
+  if (sub === "check") return jCheck(body);
   if (JOBS.view === "employer") return jEmployer(body);
   jSeekerHome(body);
 }
@@ -1180,6 +1355,12 @@ function jSeekerHome(body) {
           : applying ? `${field("am-" + v.id, T.applyLabel, `<textarea id="am-${v.id}" maxlength="600">${esc(T.applyText)}</textarea>`)}
               <button class="btn big" data-send="${v.id}">${esc(T.sendApply)}</button>`
           : `<button class="btn big" data-apply="${v.id}">${esc(T.apply)}</button>`}
+        ${JOBS.reportFor === v.id ? `<div class="report"><p class="lbl">${esc(T.report.title)}</p>
+            ${chips("rep-" + v.id, Object.keys(T.report.reasons), null, r => T.report.reasons[r])}
+            ${field("rt-" + v.id, T.report.note, `<textarea id="rt-${v.id}" maxlength="300"></textarea>`)}
+            <div class="row-btns"><button class="btn" data-repsend="${v.id}">${esc(T.report.send)}</button>
+            <button class="btn line" data-repcancel>${esc(T.report.cancel)}</button></div></div>`
+          : `<button type="button" class="quiet-link" data-report="${v.id}">${esc(T.report.link)}</button>`}
       </div>` : ""}
     </article>`;
   }).join("");
@@ -1196,10 +1377,23 @@ function jSeekerHome(body) {
     <div class="filter"><select id="jland" aria-label="${esc(T.land)}"><option value="">${esc(T.allLands)}</option>${Object.keys(META.lands).map(c =>
       `<option value="${c}" ${c === JOBS.land ? "selected" : ""}>${esc(META.lands[c])}</option>`).join("")}</select></div>
     ${vacs || `<div class="card"><p>${esc(T.noVac)}</p></div>`}
+    <button class="emp-link" id="to-check">${esc(T.check.link)}</button>
     <button class="emp-link" id="to-emp">${esc(T.employerLink)}</button>`;
   body.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { JOBS.sub = b.dataset.go; renderJobs(); window.scrollTo(0, 0); });
   body.querySelector("#jland").onchange = (e) => { JOBS.land = e.target.value; loadJobs(); };
-  body.querySelector("#to-emp").onclick = () => { JOBS.view = "employer"; renderJobs(); window.scrollTo(0, 0); };
+  body.querySelector("#to-emp").onclick = () => openLead("jobs");
+  body.querySelector("#to-check").onclick = () => { JOBS.sub = "check"; renderJobs(); window.scrollTo(0, 0); };
+  bindPicks(body);
+  body.querySelectorAll("[data-report]").forEach(b => b.onclick = () => { JOBS.reportFor = +b.dataset.report; renderJobs(); });
+  body.querySelectorAll("[data-repcancel]").forEach(b => b.onclick = () => { JOBS.reportFor = null; renderJobs(); });
+  body.querySelectorAll("[data-repsend]").forEach(b => b.onclick = async () => {
+    const id = +b.dataset.repsend, reason = pickVal(body, "rep-" + id);
+    if (!reason) { tg?.HapticFeedback?.notificationOccurred("error"); return; }
+    b.disabled = true;
+    try { await japi(`/api/jobs/vacancies/${id}/report`, { method: "POST", body: JSON.stringify({ reason, text: $("rt-" + id).value.trim() || null }) });
+      JOBS.reportFor = null; toast(T.report.sent); tg?.HapticFeedback?.notificationOccurred("success"); renderJobs(); }
+    catch (er) { jerr(er); b.disabled = false; }
+  });
   body.querySelectorAll("[data-vac]").forEach(b => b.onclick = () => {
     const id = +b.dataset.vac; JOBS.openVac = JOBS.openVac === id ? null : id; JOBS.applyFor = null; renderJobs();
   });
@@ -1433,19 +1627,127 @@ function jEmployer(body) {
   };
 }
 
+// ---------------- Employer lead: "I'm an employer" ----------------
+// A short hiring request. Only an admin sees it; they call back on the contact to agree the details.
+// The contact comes first and can be filled in one tap: the Telegram @username or the phone number from Telegram.
+const LEAD_CONTACT = /^(\+?[\d\s()\-/.]{6,24}|@?[A-Za-z][A-Za-z0-9_]{4,31}|[^@\s]+@[^@\s]+\.[^@\s]+)$/;
+const leadContactOk = (v) => { v = v.trim(); return LEAD_CONTACT.test(v) && (!/^\+?[\d\s()\-/.]+$/.test(v) || (v.match(/\d/g) || []).length >= 7); };
+
+function openLead(from) {
+  const e = JOBS.me?.employer;
+  if (e && e.status === "approved" && e.has_access) { JOBS.view = "employer"; JOBS.sub = null; }   // approved employers keep their cabinet
+  else { JOBS.sub = "lead"; JOBS.leadFrom = from; }
+  renderJobs(); show("jobs"); window.scrollTo(0, 0);
+}
+
+function jLead(body) {
+  const T = JL(), LT = T.lead, u = tg?.initDataUnsafe?.user || {};
+  const last = (JOBS.me?.leads || [])[0];
+  // One form per company: while it is being checked or after it is approved, only the status is shown.
+  if (last && last.status !== "rejected") {
+    body.innerHTML = `<div class="head"><h2>${esc(LT.title)}</h2></div>
+      <section class="card profile ${last.status === "approved" ? "approved" : "pending"}">
+        <h2>${esc(last.company || "")}</h2>${badge(last.status === "approved" ? "approved" : "pending")}
+        <p>${esc(last.status === "approved" ? LT.approvedText(last.contact) : LT.pendingText)}</p></section>`;
+    return;
+  }
+  const d = JOBS.leadDraft ||= { company: "", person: [u.first_name, u.last_name].filter(Boolean).join(" "), contact: "",
+    land: ME?.land || null, city: ME?.city || "", website: "" };
+  body.innerHTML = `<div class="head"><h2>${esc(LT.title)}</h2><p>${esc(LT.intro)}</p></div>
+    ${last ? `<div class="card profile rejected"><p>${esc(LT.rejectedText)}</p></div>` : ""}
+    <form id="lf" novalidate>
+      <div class="form">
+        ${field("l-company", LT.company, `<input id="l-company" maxlength="160" autocomplete="organization" value="${esc(d.company)}">`)}
+        ${field("l-person", LT.person, `<input id="l-person" maxlength="120" autocomplete="name" value="${esc(d.person)}">`)}
+      </div>
+      <div class="form lead-contact">
+        <div class="field"><label for="l-contact">${esc(LT.contactLabel)}</label>
+          <input id="l-contact" maxlength="160" autocomplete="tel" placeholder="${esc(LT.contactPh)}" value="${esc(d.contact)}"></div>
+        <div class="pick">${u.username ? `<button type="button" id="l-user">@${esc(u.username)}</button>` : ""}
+          ${tg?.requestContact ? `<button type="button" id="l-phone">${esc(LT.sharePhone)}</button>` : ""}</div>
+      </div>
+      <div class="form">
+        ${field("l-land", T.land, `<select id="l-land">${opts(Object.keys(META.lands), d.land, v => META.lands[v], true)}</select>`)}
+        ${field("l-city", T.city, `<input id="l-city" maxlength="80" value="${esc(d.city)}">`)}
+        ${field("l-web", LT.website, `<input id="l-web" maxlength="200" inputmode="url" autocomplete="url" placeholder="www.…" value="${esc(d.website)}">`)}
+      </div>
+      <div class="wiz-nav"><button class="btn wide big" type="submit" id="l-send">${esc(LT.send)}</button></div>
+    </form>`;
+  const showErr = (id, msg) => {
+    const el = $(id), f = el.closest(".field"); f.querySelector(".err")?.remove();
+    el.setAttribute("aria-invalid", msg ? "true" : "false");
+    if (!msg) return true;
+    const p = document.createElement("p"); p.className = "err"; p.id = id + "-err"; p.textContent = msg;
+    f.appendChild(p); el.setAttribute("aria-describedby", p.id); return false;
+  };
+  const setContact = (v) => { d.contact = v; $("l-contact").value = v; showErr("l-contact", ""); tg?.HapticFeedback?.selectionChanged(); };
+  [["l-company", "company"], ["l-person", "person"], ["l-contact", "contact"], ["l-land", "land"], ["l-city", "city"], ["l-web", "website"]]
+    .forEach(([id, k]) => { const el = $(id); el.oninput = el.onchange = () => { d[k] = el.value || (k === "land" ? null : ""); }; });
+  $("l-contact").addEventListener("blur", () => { if (d.contact.trim()) showErr("l-contact", leadContactOk(d.contact) ? "" : LT.badContact); });
+  const ub = $("l-user"); if (ub) ub.onclick = () => setContact("@" + u.username);
+  const pb = $("l-phone"); if (pb) pb.onclick = () => {
+    try {
+      tg.requestContact((shared, res) => {
+        const phone = res?.responseUnsafe?.contact?.phone_number;
+        if (shared && phone) setContact(phone.startsWith("+") ? phone : "+" + phone);
+        else { toast(LT.phoneNotShared); $("l-contact").focus(); }
+      });
+    } catch { toast(LT.phoneNotShared); }
+  };
+  $("lf").onsubmit = async (ev) => {
+    ev.preventDefault();
+    const okCo = showErr("l-company", d.company.trim().length >= 2 ? "" : L().required);
+    const okPe = showErr("l-person", d.person.trim().length >= 2 ? "" : L().required);
+    const okC = showErr("l-contact", !d.contact.trim() ? L().required : leadContactOk(d.contact) ? "" : LT.badContact);
+    if (!okCo || !okPe || !okC) {
+      $(!okCo ? "l-company" : !okPe ? "l-person" : "l-contact").focus(); tg?.HapticFeedback?.notificationOccurred("error"); return;
+    }
+    const send = $("l-send"); send.disabled = true;
+    const n = (v) => v.trim() || null;
+    const data = { company: d.company.trim(), contact_person: d.person.trim(), contact: d.contact.trim(),
+      land: d.land, city: n(d.city), website: n(d.website) };
+    try {
+      await japi("/api/jobs/leads", { method: "POST", body: JSON.stringify(data) });
+      JOBS.leadDraft = null; toast(LT.sent); tg?.HapticFeedback?.notificationOccurred("success");
+      await loadJobs(); window.scrollTo(0, 0);
+    } catch (er) {
+      if (er?.code === "invalid") showErr("l-contact", LT.badContact); else jerr(er);
+      send.disabled = false;
+    }
+  };
+}
+
+// ---------------- Check an ad from a chat ----------------
+// Six yes/no questions built from Verbraucherzentrale / EVZ warning signs. The first three are hard signs.
+function jCheck(body) {
+  const C = JL().check, a = JOBS.checkAns ||= Array(C.qs.length).fill(null);
+  const done = a.every(x => x !== null), hard = a.slice(0, 3).some(Boolean), soft = a.slice(3).some(Boolean);
+  const verdict = !done ? "" : hard ? ["bad", C.bad] : soft ? ["warn", C.warn] : ["ok", C.ok];
+  body.innerHTML = `<div class="head"><h2>${esc(C.title)}</h2><p>${esc(C.intro)}</p></div>
+    <ol class="checklist">${C.qs.map((q, i) => `<li><p>${esc(q)}</p>
+      <div class="seg seg--inline" role="radiogroup" aria-label="${esc(q)}">${[[1, C.yes], [0, C.no]].map(([v, t]) =>
+        `<button type="button" role="radio" data-q="${i}" data-v="${v}" aria-checked="${a[i] === !!v}" aria-pressed="${a[i] === !!v}">${esc(t)}</button>`).join("")}</div></li>`).join("")}</ol>
+    ${verdict ? `<div class="verdict ${verdict[0]}" role="status"><p>${esc(verdict[1])}</p></div>
+      <h2 class="sec">${esc(C.paidTitle)}</h2><ol class="points">${C.paid.map(x => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}
+    <p class="checked">${esc(C.src)}</p>`;
+  body.querySelectorAll("[data-q]").forEach(b => b.onclick = () => {
+    a[+b.dataset.q] = b.dataset.v === "1"; tg?.HapticFeedback?.selectionChanged(); renderJobs();
+  });
+}
+
 // ---------------- Housing window ----------------
 const H = {
   uk: {
     title: "Житло", tabs: { terms: "Терміни", docs: "Документи", calc: "Калькулятор", letter: "Лист" },
     checked: (d) => `Перевірено за текстом законів ${d}. Це не юридична консультація.`, safety: "Безпека",
-    calcIntro: "Скільки грошей потрібно на старт. Усі числа — у євро на місяць.",
+    calcIntro: "Скільки потрібно на старт, у євро.",
     kalt: "Kaltmiete", neben: "Nebenkosten разом з опаленням", kMonths: "Кауція (у Kaltmiete, максимум 3)",
     rates: "Платити кауцію трьома частинами (ваше право за § 551 BGB)", makler: "Комісія ріелтора (зазвичай 0)",
     other: "Переїзд, меблі, інше (разово)",
     warm: "Warmmiete щомісяця", kaution: "Кауція всього", atMove: "Потрібно в день заїзду",
     m23: "У 2-й і 3-й місяць", first3: "Разом за перші 3 місяці",
-    calcNote: "Іноді кауцію бере на себе Jobcenter чи Sozialamt, часто як позику. Запитайте до підписання договору.",
-    letterIntro: "Складемо лист орендодавцю німецькою. Дані не надсилаються на сервер: лист збирається на вашому телефоні.",
+    calcNote: "Кауцію інколи дає Jobcenter чи Sozialamt, часто як позику.",
+    letterIntro: "Лист орендодавцю німецькою. Збирається на вашому телефоні, нікуди не надсилається.",
     name: "Ваше ім'я і прізвище (латиницею)", object: "Яка квартира (адреса або назва оголошення)", city: "Де ви зараз живете (місто)",
     since: "З якого часу в Німеччині (наприклад, 2023)", adults: "Дорослих", kids: "Дітей",
     income: "Як оплачуватиметься оренда", inc: { job: "Я працюю", jobcenter: "Jobcenter", sozialamt: "Sozialamt", none: "Не вказувати" },
@@ -1456,14 +1758,14 @@ const H = {
   ru: {
     title: "Жильё", tabs: { terms: "Термины", docs: "Документы", calc: "Калькулятор", letter: "Письмо" },
     checked: (d) => `Проверено по тексту законов ${d}. Это не юридическая консультация.`, safety: "Безопасность",
-    calcIntro: "Сколько денег нужно на старт. Все числа — в евро в месяц.",
+    calcIntro: "Сколько нужно на старт, в евро.",
     kalt: "Kaltmiete", neben: "Nebenkosten вместе с отоплением", kMonths: "Залог (в Kaltmiete, максимум 3)",
     rates: "Платить залог тремя частями (ваше право по § 551 BGB)", makler: "Комиссия риелтора (обычно 0)",
     other: "Переезд, мебель, другое (разово)",
     warm: "Warmmiete в месяц", kaution: "Залог всего", atMove: "Нужно в день въезда",
     m23: "Во 2-й и 3-й месяц", first3: "Всего за первые 3 месяца",
-    calcNote: "Иногда залог берёт на себя Jobcenter или Sozialamt, часто как заём. Спросите до подписания договора.",
-    letterIntro: "Составим письмо арендодателю на немецком. Данные не отправляются на сервер: письмо собирается на вашем телефоне.",
+    calcNote: "Залог иногда даёт Jobcenter или Sozialamt, часто как заём.",
+    letterIntro: "Письмо арендодателю на немецком. Собирается на вашем телефоне, никуда не отправляется.",
     name: "Ваше имя и фамилия (латиницей)", object: "Какая квартира (адрес или название объявления)", city: "Где вы сейчас живёте (город)",
     since: "С какого времени в Германии (например, 2023)", adults: "Взрослых", kids: "Детей",
     income: "Как будет оплачиваться аренда", inc: { job: "Я работаю", jobcenter: "Jobcenter", sozialamt: "Sozialamt", none: "Не указывать" },
@@ -1608,10 +1910,57 @@ function hLetter(panel) {
   };
 }
 
+// ---------------- My dates ----------------
+// The user's own dates; the bot reminds 3 days before and the day before (app/services/reminders.py).
+let DATES = null;
+const todayISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+const daysLeft = (iso) => Math.round((new Date(iso + "T00:00:00") - new Date(todayISO() + "T00:00:00")) / 864e5);
+const STATUS24_END = "2027-03-04";   // UkraineAufenthFGV, see app/data/guides.py (residence)
+function nextDateLine() {
+  const D = L().dates, n = DATES[0];
+  return `<button type="button" class="next-date" id="next-date">${esc(n ? D.next(n.title, fmtDate(n.due).slice(0, 5), D.left(daysLeft(n.due))) : D.empty)}</button>`;
+}
+async function loadDates() {
+  if (!tg?.initData) return;
+  try { DATES = await api("/api/deadlines"); } catch { DATES = DATES || []; }
+  renderHome(); renderDates();
+}
+function renderDates() {
+  const root = $("page-dates"); if (!root) return;
+  const D = L().dates, list = DATES || [], has24 = list.some(x => x.due === STATUS24_END);
+  root.innerHTML = `<div class="head"><h2>${esc(D.title)}</h2><p>${esc(D.intro)}</p></div>
+    ${list.length ? `<ol class="dates">${list.map(x => `<li><time datetime="${esc(x.due)}">${esc(fmtDate(x.due))}</time>
+        <span><b>${esc(x.title)}</b><span class="meta">${esc(D.left(daysLeft(x.due)))}</span></span>
+        <button type="button" class="date-del" data-del="${x.id}" aria-label="${esc(D.del)}: ${esc(x.title)}">×</button></li>`).join("")}</ol>`
+      : `<p class="empty">${esc(D.none)}</p>`}
+    <form class="form" id="df" novalidate>
+      ${field("d-what", D.what, `<input id="d-what" maxlength="120" required>`)}
+      <div class="pick">${D.quick.map(q => `<button type="button" data-dq="${esc(q)}">${esc(q)}</button>`).join("")}
+        ${has24 ? "" : `<button type="button" data-d24>${esc(D.status24)} (${esc(fmtDate(STATUS24_END))})</button>`}</div>
+      ${field("d-when", D.when, `<input id="d-when" type="date" required min="${todayISO()}">`)}
+      <button class="btn wide big" type="submit">${esc(D.add)}</button></form>`;
+  root.querySelectorAll("[data-dq]").forEach(b => b.onclick = () => { $("d-what").value = b.dataset.dq; $("d-when").focus(); tg?.HapticFeedback?.selectionChanged(); });
+  const b24 = root.querySelector("[data-d24]"); if (b24) b24.onclick = () => { $("d-what").value = D.status24; $("d-when").value = STATUS24_END; tg?.HapticFeedback?.selectionChanged(); };
+  root.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
+    try { await api(`/api/deadlines/${b.dataset.del}`, { method: "DELETE" }); DATES = DATES.filter(x => x.id !== +b.dataset.del); renderDates(); renderHome(); }
+    catch { toast(L().error); }
+  });
+  $("df").onsubmit = async (ev) => {
+    ev.preventDefault();
+    if (!validate(ev.target)) return;
+    const btn = ev.target.querySelector("button[type=submit]"); btn.disabled = true;
+    try {
+      const d = await api("/api/deadlines", { method: "POST", body: JSON.stringify({ title: $("d-what").value.trim(), due: $("d-when").value }) });
+      DATES = [...(DATES || []), d].sort((a, b) => a.due.localeCompare(b.due) || a.id - b.id);
+      toast(D.added); tg?.HapticFeedback?.notificationOccurred("success"); renderDates(); renderHome();
+    } catch { toast(L().error); btn.disabled = false; }
+  };
+}
+
 function renderAll(page = "home") {
   document.documentElement.lang = lang;
   renderSign();
-  renderNav(); renderHome(); renderJobs(); renderHousing(); renderProfile(); renderInfo(); renderPrivacy();
+  renderNav(); renderHome(); renderJobs(); renderHousing(); renderProfile(); renderInfo(); renderPrivacy(); renderDates();
   show(page);
 }
 
@@ -1623,13 +1972,43 @@ function syncHeight() {
 syncHeight();
 tg?.onEvent?.("viewportChanged", (e) => { if (!e || e.isStateStable) syncHeight(); });
 
+// Opening: the station wakes up. The lamp flickers on, the city name clicks into place like a
+// split-flap board, the departures rise one by one. ~1.2 s, once per launch, none with reduced motion.
+function intro() {
+  let seen = false; try { seen = sessionStorage.getItem("intro_v1") === "1"; sessionStorage.setItem("intro_v1", "1"); } catch {}
+  if (seen || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const root = document.documentElement;
+  root.classList.add("intro");
+  introIndex();
+  flap($("title"), $("title").textContent, 520);
+  setTimeout(() => root.classList.remove("intro"), 1900);
+}
+function introIndex() {
+  $("page-home").querySelectorAll(".mainline, .next-date, .board-label, .board > li")
+    .forEach((el, i) => el.style.setProperty("--i", i));
+}
+function flap(el, text, delay) {
+  if (!el || !text) return;
+  const pool = "ABCDEFGHIKLMNOPRSTUVWZÄÖÜ", steps = 7;
+  let k = 0;
+  el._flap = text; el.setAttribute("aria-label", text);
+  setTimeout(function tick() {
+    const t = el._flap;          // renderSign may change the name while it is flipping
+    el.textContent = [...t].map((c, i) => c === " " || k >= steps + i * 0.6 ? c : pool[(k * 7 + i * 3) % pool.length]).join("");
+    if (++k < steps + t.length * 0.6 + 1) setTimeout(tick, 38);
+    else { el.textContent = t; el._flap = null; el.removeAttribute("aria-label"); }
+  }, delay);
+}
+
 async function init() {
   lang = tg?.initDataUnsafe?.user?.language_code === "ru" ? "ru" : "uk";
   try {
     [META, SOURCES] = await Promise.all([api("/api/meta"), api("/api/sources")]);
     if (tg?.initData) { ME = await api("/api/me"); if (ME.language) lang = ME.language; }
-    renderAll(location.hash === "#housing" ? "housing" : location.hash === "#jobs" ? "jobs" : "home");
-    loadJobs(); loadHousing();
+    const start = location.hash === "#housing" ? "housing" : location.hash === "#jobs" ? "jobs" : "home";
+    renderAll(start);
+    if (start === "home") intro();
+    loadJobs(); loadHousing(); loadDates();
   } catch {
     failed($("page-home"), init);
   }
