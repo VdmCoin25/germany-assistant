@@ -291,6 +291,8 @@
   .soon-name { display: block; font-weight: 600; font-size: 17px; line-height: 1.3; }
   .board.later .via { display: block; }
   .hbot-slot .btn { margin-top: 10px; }
+  .board.later li.tap { cursor: pointer; }
+  .board.later li.tap:active .btn { transform: translateY(1px); }
   .next-date { all: unset; box-sizing: border-box; display: block; width: calc(100% - 32px); margin: 8px 16px 0; padding: 10px 12px;
                border-left: 3px solid var(--signal); font-size: 15px; cursor: pointer; }
   .next-date:focus-visible { outline: 2px solid var(--signal); }
@@ -1799,8 +1801,14 @@ function openHousingBot(bot) {
 function fillHomeBot() {
   const slot = $("page-home")?.querySelector(".hbot-slot"), bot = HOUSING.data?.bot;
   if (!slot || !bot) return;
-  slot.innerHTML = `<button type="button" class="btn line">${esc(HL().botOpen(bot))}</button>`;
-  slot.querySelector("button").onclick = () => openHousingBot(bot);
+  // The whole tile is the tap target; the button inside only shows where it leads.
+  slot.innerHTML = `<span class="btn line" aria-hidden="true">${esc(HL().botOpen(bot))}</span>`;
+  const li = slot.closest("li");
+  li.classList.add("tap");
+  li.setAttribute("role", "button"); li.tabIndex = 0;
+  li.setAttribute("aria-label", HL().botOpen(bot));
+  li.onclick = () => openHousingBot(bot);
+  li.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openHousingBot(bot); } };
 }
 
 function renderHousing() {
