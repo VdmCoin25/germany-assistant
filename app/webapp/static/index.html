@@ -1754,6 +1754,8 @@ const H = {
     jobTitle: "Ким працюєте (німецькою, наприклад Koch)", level: "Рівень німецької", moveIn: "Можу заїхати з (дата)",
     contact: "Телефон або e-mail для відповіді", make: "Скласти лист", copy: "Копіювати німецький текст", copied: "Скопійовано",
     yourLetter: "Лист німецькою", meaning: "Що в ньому написано",
+    botTitle: "Підібрати квартиру", botText: (b) => `Пошук квартир у нашому окремому боті @${b}.`,
+    botOpen: (b) => `Відкрити @${b}`, botConfirm: (b) => `Зараз вас перенаправить у бота @${b}. Продовжити?`,
   },
   ru: {
     title: "Жильё", tabs: { terms: "Термины", docs: "Документы", calc: "Калькулятор", letter: "Письмо" },
@@ -1772,6 +1774,8 @@ const H = {
     jobTitle: "Кем работаете (по-немецки, например Koch)", level: "Уровень немецкого", moveIn: "Могу въехать с (дата)",
     contact: "Телефон или e-mail для ответа", make: "Составить письмо", copy: "Копировать немецкий текст", copied: "Скопировано",
     yourLetter: "Письмо на немецком", meaning: "Что в нём написано",
+    botTitle: "Подобрать квартиру", botText: (b) => `Поиск квартир в нашем отдельном боте @${b}.`,
+    botOpen: (b) => `Открыть @${b}`, botConfirm: (b) => `Сейчас вас перенаправит в бота @${b}. Продолжить?`,
   },
 };
 const HL = () => H[lang] || H.uk;
@@ -1785,10 +1789,19 @@ async function loadHousing() {
 function renderHousing() {
   const root = $("page-housing"); if (!root) return;
   const T = HL();
+  const bot = HOUSING.data?.bot;
   root.innerHTML = `<div class="head"><h2>${esc(T.title)}</h2></div>
+    ${bot ? `<div class="items"><div class="item"><h3>${esc(T.botTitle)}</h3><p class="text">${esc(T.botText(bot))}</p>
+      <button class="btn" id="h-bot">${esc(T.botOpen(bot))}</button></div></div>` : ""}
     <div class="seg">${Object.entries(T.tabs).map(([k, v]) => `<button data-t="${k}" aria-pressed="${HOUSING.tab === k}">${esc(v)}</button>`).join("")}</div>
     <div class="jpanel" id="hpanel"></div>`;
   root.querySelectorAll(".seg button").forEach(b => b.onclick = () => { HOUSING.tab = b.dataset.t; renderHousing(); });
+  if (bot) $("h-bot").onclick = () => {
+    // Say where the user is going before leaving the mini app for another bot.
+    const url = `https://t.me/${bot}`;
+    const go = (ok) => { if (!ok) return; if (tg?.openTelegramLink) tg.openTelegramLink(url); else location.href = url; };
+    tg?.showConfirm ? tg.showConfirm(T.botConfirm(bot), go) : go(confirm(T.botConfirm(bot)));
+  };
   if (!HOUSING.data) { if (HOUSING.failed) failed($("hpanel"), loadHousing); else $("hpanel").innerHTML = skeleton(); return; }
   ({ terms: hTerms, docs: hDocs, calc: hCalc, letter: hLetter })[HOUSING.tab]($("hpanel"));
 }

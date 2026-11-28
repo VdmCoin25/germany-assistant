@@ -126,7 +126,7 @@ def create_app(settings: Settings, sessionmaker: async_sessionmaker, bot=None, d
         from app.data import housing as h
 
         return {"terms": h.TERMS, "checklist": h.CHECKLIST, "safety": h.SAFETY, "sources": h.SOURCES,
-                "checked": h.CHECKED}
+                "checked": h.CHECKED, "bot": h.HOUSING_BOT}
 
     @app.get("/api/me")
     async def get_me(data: Auth):

@@ -142,6 +142,7 @@ async def test_housing_api(settings, sm):
     assert {x["de"] for x in d["terms"]} >= {"Kaltmiete", "Warmmiete", "Kaution", "SCHUFA"}
     assert all(s["url"].startswith("https://") for s in d["sources"])
     assert set(d["checklist"]) == {"uk", "ru"} and set(d["safety"]) == {"uk", "ru"}
+    assert d["bot"] == "wohnung_kjdev_bot"
 
 
 async def test_keepalive_pings_health(monkeypatch):
