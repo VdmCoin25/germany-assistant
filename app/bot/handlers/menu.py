@@ -55,7 +55,8 @@ async def jobs(message: Message, user: User, lang: str, analytics: AnalyticsRepo
 
 def housing_kb(lang: str, settings: Settings) -> InlineKeyboardMarkup:
     rows = [[InlineKeyboardButton(text=t(lang, "hs_btn_terms"), callback_data="hs:terms")],
-            [InlineKeyboardButton(text=t(lang, "hs_btn_docs"), callback_data="hs:docs")]]
+            [InlineKeyboardButton(text=t(lang, "hs_btn_docs"), callback_data="hs:docs")],
+            [InlineKeyboardButton(text=t(lang, "hs_btn_bot"), callback_data="hs:bot")]]
     if settings.webapp_url:
         rows.append([InlineKeyboardButton(text=t(lang, "hs_btn_tools"),
                                           web_app=WebAppInfo(url=f"{settings.webapp_url}/#housing"))])
@@ -85,6 +86,18 @@ async def housing(message: Message, user: User, lang: str, analytics: AnalyticsR
 @router.callback_query(F.data.in_({"hs:terms", "hs:docs"}))
 async def housing_info(cb: CallbackQuery, lang: str) -> None:
     await cb.message.answer(housing_text(cb.data.split(":")[1], lang), disable_web_page_preview=True)
+    await cb.answer()
+
+
+@router.callback_query(F.data == "hs:bot")
+async def housing_bot(cb: CallbackQuery, user: User, lang: str, analytics: AnalyticsRepository) -> None:
+    """Confirm step: say where the user is going before handing them the link to the other bot."""
+    from app.data.housing import HOUSING_BOT
+
+    await analytics.log("feature_used", user.telegram_id, feature="housing_bot")
+    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(
+        text=t(lang, "hs_bot_go", bot=HOUSING_BOT), url=f"https://t.me/{HOUSING_BOT}")]])
+    await cb.message.answer(t(lang, "hs_bot_confirm", bot=HOUSING_BOT), reply_markup=kb)
     await cb.answer()
 
 

@@ -4,6 +4,9 @@ situation (who pays rent, social housing eligibility) is phrased as "ask your of
 
 CHECKED = "2026-11-16"
 
+# Separate Telegram bot for apartment search, run by our team. Users confirm before we send them there.
+HOUSING_BOT = "wohnung_kjdev_bot"
+
 SOURCES = [
     {"title": "§ 551 BGB — Kaution", "url": "https://www.gesetze-im-internet.de/bgb/__551.html"},
     {"title": "§ 573c BGB — Kündigungsfristen", "url": "https://www.gesetze-im-internet.de/bgb/__573c.html"},

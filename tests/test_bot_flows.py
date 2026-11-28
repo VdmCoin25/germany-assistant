@@ -143,3 +143,16 @@ async def test_housing_section_terms_and_docs(h):
     assert any("Kaution" in x and "§ 551 BGB" in x for x in texts)
     assert any("Western Union" in x for x in texts)
     assert all(len(x) <= 4096 for x in texts)
+
+
+async def test_housing_bot_link_asks_before_redirect(h):
+    await register(h, lang="ru")
+    h.session.clear()
+    await h.send(UID, t("ru", "menu_housing"))
+    menu = h.session.calls[-1].reply_markup.inline_keyboard
+    assert any(b.callback_data == "hs:bot" and b.url is None for row in menu for b in row)
+    await h.press(UID, "hs:bot")
+    confirm = [c for c in h.session.calls if getattr(c, "text", None) == t("ru", "hs_bot_confirm", bot="wohnung_kjdev_bot")]
+    assert confirm, h.session.texts()
+    (button,), = confirm[-1].reply_markup.inline_keyboard
+    assert button.url == "https://t.me/wohnung_kjdev_bot"
