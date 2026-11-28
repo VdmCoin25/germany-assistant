@@ -625,7 +625,8 @@ async def test_build_monitor_event_and_daily_job(sm):
 
     event = SimpleNamespace(
         chat_id=-1001234567890, out=False, chat=SimpleNamespace(username="work_de"),
-        message=SimpleNamespace(id=3, message="hello", date=NOW),
+        # daily_job counts the last 7 days by the wall clock, so the post must be recent.
+        message=SimpleNamespace(id=3, message="hello", date=datetime.now(UTC)),
     )
     await mon.on_new_message(event)
     await mon.on_new_message(SimpleNamespace(chat_id=-100777, out=False))  # unknown chat: nothing is touched
